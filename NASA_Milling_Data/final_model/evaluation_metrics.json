@@ -1,0 +1,18 @@
+{
+    "model": "Ridge Regression",
+    "validation": "5-fold GroupKFold grouped by machining case",
+    "training_rows": 145,
+    "number_of_features": 30,
+    "number_of_cases": 16,
+    "raw_predictions": {
+        "MAE_mm": 0.1304871913457895,
+        "RMSE_mm": 0.18354632557477457,
+        "R2": 0.5002639673324174
+    },
+    "nonnegative_predictions": {
+        "MAE_mm": 0.12235615357147414,
+        "RMSE_mm": 0.1734604337598904,
+        "R2": 0.5536761123466414
+    },
+    "warning": "Cross-validation results are not independent external test-set results. Final model was fitted on all labelled rows."
+}
