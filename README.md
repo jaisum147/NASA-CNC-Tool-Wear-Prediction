@@ -301,4 +301,4 @@ It explores how multi-sensor information can support data-driven CNC tool-condit
 **Project Domain:** Smart Manufacturing | Predictive Maintenance | Machine Learning
 ## Prototype Preview
 
-![CNC Tool Wear Monitoring Prototype](screenshots/CNC_Prototype.png)
+![CNC Tool Wear Monitoring Prototype](CNC_Prototype.png)
