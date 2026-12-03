@@ -299,3 +299,6 @@ It explores how multi-sensor information can support data-driven CNC tool-condit
 **Department:** Production Engineering  
 **Institution:** National Institute of Technology Tiruchirappalli  
 **Project Domain:** Smart Manufacturing | Predictive Maintenance | Machine Learning
+## Prototype Preview
+
+![CNC Tool Wear Monitoring Prototype](screenshots/CNC_Prototype.png)
