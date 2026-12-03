@@ -1,304 +1,257 @@
 # CNC Tool Wear Prediction Using Machine Learning
 
-**An intelligent CNC milling tool-condition monitoring and flank-wear prediction system using multi-sensor data and machine learning.**
+A predictive maintenance project that uses the **NASA Milling Dataset** and Machine Learning to estimate CNC milling tool wear from machining sensor data.
 
-![Python](https://img.shields.io/badge/Python-3.11-blue)
-![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Ridge%20Regression-orange)
-![Dashboard](https://img.shields.io/badge/Dashboard-Streamlit-red)
-![Dataset](https://img.shields.io/badge/Dataset-NASA%20Milling-green)
+The project combines sensor-data analysis, feature engineering, regression modelling, and an ESP32-based monitoring prototype to explore how machine learning can support tool-condition monitoring in smart manufacturing.
 
-## 1. Project Overview
+## Project Overview
 
-Tool wear is an important factor affecting machining accuracy, surface quality, production efficiency, and manufacturing costs.
+Tool wear is an important factor affecting machining quality, production efficiency, and maintenance costs.
 
-This project develops a machine-learning-based approach to estimate CNC milling tool flank wear using multi-sensor measurements.
+This project investigates the relationship between machining sensor signals and flank wear (VB) using the NASA Milling Dataset.
 
-The system analyses spindle motor current, vibration, and acoustic emission signals to extract meaningful statistical features and predict tool wear (VB) in millimetres.
+The workflow includes:
 
-An interactive Streamlit dashboard provides sensor visualisation, model evaluation, animated machining-run exploration, and tool-wear prediction.
+- NASA milling dataset exploration and preprocessing
+- Sensor-data cleaning and quality analysis
+- Statistical feature extraction
+- Correlation and exploratory data analysis
+- Machine learning model development
+- Model evaluation using grouped cross-validation
+- Interactive Streamlit dashboard
+- ESP32-based CNC monitoring prototype simulation
 
-## 2. Project Objectives
+## Hardware Prototype
 
-- Analyse multi-sensor CNC milling data.
-- Investigate relationships between sensor measurements and tool wear.
-- Extract statistical features from sensor signals.
-- Develop a machine-learning regression model.
-- Evaluate model performance using grouped cross-validation.
-- Build an interactive dashboard for data exploration and prediction.
+![CNC Tool Wear Monitoring Prototype](CNC_Prototype.png)
 
-## 3. Dataset
+The prototype uses an ESP32 with simulated sensor inputs and monitoring components to demonstrate a possible CNC condition-monitoring system.
+
+**Prototype components:**
+- ESP32 development board
+- MPU6050 accelerometer module
+- OLED display
+- Potentiometers for simulated sensor inputs
+- LED and buzzer for alerts
+
+*Note: The current prototype is a simulation. Its potentiometer inputs and accelerometer readings are not calibrated measurements from an actual CNC machine.*
+
+## Dataset
 
 **Dataset:** NASA Milling Dataset
 
-**Source:** [NASA Prognostics Data Repository – Milling Dataset](https://phm-datasets.s3.amazonaws.com/NASA/3.+Milling.zip)
+The dataset contains machining sensor measurements and corresponding flank-wear observations.
 
-The dataset contains CNC milling experiments with measurements from six sensor channels.
+The project works with six sensor channels:
 
-| Sensor | Description |
-|---|---|
-| smcAC | Spindle motor AC current |
-| smcDC | Spindle motor DC current |
-| vib_table | Table vibration |
-| vib_spindle | Spindle vibration |
-| AE_table | Table acoustic emission |
-| AE_spindle | Spindle acoustic emission |
+- `smcAC`
+- `smcDC`
+- `vib_table`
+- `vib_spindle`
+- `AE_table`
+- `AE_spindle`
 
-**Target variable:** VB – measured flank wear in millimetres.
+The target variable is **VB (flank wear), measured in millimetres**.
 
-### Dataset preparation
+### Dataset summary
 
-- Investigated the original sensor recordings and dataset metadata.
-- Identified missing tool-wear labels.
-- Examined unusually large and corrupted sensor readings.
-- Excluded a severely corrupted machining run from sensor-feature modelling.
-- Handled isolated extreme sensor readings during feature extraction.
-- Retained labelled observations for supervised learning.
-
-**Final modelling dataset:**
-
-| Property | Value |
+| Parameter | Value |
 |---|---:|
 | Labelled observations | 145 |
 | Machining cases | 16 |
 | Sensor channels | 6 |
 | Statistical features | 30 |
-| Prediction target | VB (mm) |
 
-The 145 observations represent labelled machining runs used in the final modelling dataset.
+## Feature Engineering
 
-## 4. Feature Engineering
+Five statistical features were extracted from each sensor channel:
 
-Five statistical features were extracted from each of the six sensor channels.
+- Mean
+- Standard deviation
+- Root Mean Square (RMS)
+- Minimum
+- Maximum
 
-| Feature | Description |
-|---|---|
-| Mean | Average signal amplitude |
-| Standard deviation | Signal variation |
-| RMS | Root mean square amplitude |
-| Minimum | Minimum recorded value |
-| Maximum | Maximum recorded value |
+With six sensor channels and five features per channel, the modelling dataset contains **30 input features**.
 
-This produced:
+## Exploratory Data Analysis
 
-**6 sensor channels × 5 statistical features = 30 input features.**
+Correlation analysis was performed to investigate relationships between sensor features and tool wear.
 
-These features provide a compact representation of sensor behaviour for machine-learning analysis.
+Selected RMS feature correlations with VB:
 
-## 5. Exploratory Data Analysis
-
-The analysis included:
-
-- Tool-wear distribution analysis.
-- Sensor signal inspection.
-- Sensor-to-wear correlation analysis.
-- Case-wise sensor behaviour comparison.
-- Investigation of abnormal and corrupted readings.
-- Comparison of sensor feature groups.
-
-### Important sensor correlations
-
-Pearson correlation between sensor RMS features and measured flank wear:
-
-| Sensor feature | Correlation with VB |
+| Sensor Feature | Pearson Correlation |
 |---|---:|
-| smcDC_rms | +0.6855 |
-| smcAC_rms | +0.6538 |
-| AE_table_rms | +0.5022 |
-| AE_spindle_rms | +0.4399 |
-| vib_table_rms | -0.2299 |
-| vib_spindle_rms | -0.3122 |
+| `smcDC_rms` | +0.6855 |
+| `smcAC_rms` | +0.6538 |
+| `AE_table_rms` | +0.5022 |
+| `AE_spindle_rms` | +0.4399 |
+| `vib_table_rms` | -0.2299 |
+| `vib_spindle_rms` | -0.3122 |
 
-Spindle current features showed relatively strong positive relationships with measured tool wear in the overall dataset.
+These values describe linear associations in the analysed dataset; they do not establish causation.
 
-These correlations are observational and do not establish causation.
-
-## 6. Machine Learning Model
+## Machine Learning Model
 
 **Selected model: Ridge Regression**
 
-The model was selected after comparing different regression approaches.
+The project evaluates regression models to estimate CNC tool wear from the engineered sensor features.
 
-The final pipeline uses feature standardisation and Ridge Regression.
+Model evaluation uses **5-fold grouped cross-validation**, keeping machining groups separated between training and validation folds.
 
-### Model evaluation
+### Model performance
 
-A five-fold grouped cross-validation strategy was used, grouping observations by machining case to reduce the risk of placing runs from the same case in both training and validation folds.
+| Metric | Raw Predictions | Non-negative Predictions |
+|---|---:|---:|
+| MAE | 0.1305 mm | 0.1224 mm |
+| RMSE | 0.1835 mm | 0.1735 mm |
+| R² | 0.5003 | 0.5537 |
 
-### Raw prediction results
+Non-negative predictions are obtained by clipping negative predicted wear values to zero.
 
-| Metric | Result |
-|---|---:|
-| MAE | 0.1305 mm |
-| RMSE | 0.1835 mm |
-| R² | 0.5003 |
+These are cross-validation results, not results from an independent external test dataset.
 
-### Nonnegative prediction results
+## Interactive Dashboard
 
-Since physical flank wear cannot be negative, negative predictions were clipped to zero for the following additional evaluation.
+The project includes a Streamlit dashboard for exploring the dataset and model results.
 
-| Metric | Result |
-|---|---:|
-| MAE | 0.1224 mm |
-| RMSE | 0.1735 mm |
-| R² | 0.5537 |
+Dashboard capabilities include:
 
-**Note:** These are grouped cross-validation results, not results from an independent external test dataset. Both raw and nonnegative prediction metrics are reported for transparency.
+- System Overview
+- 3D Sensor Lab
+- Animated Wear Monitor
+- Model Evaluation
+- Prediction Lab
+- Dataset Explorer
 
-## 7. Interactive Dashboard
+The dashboard uses Plotly for interactive visualisation.
 
-The project includes an interactive dashboard developed using Streamlit and Plotly.
+## Technologies Used
 
-### Dashboard modules
+- **Programming:** Python
+- **Data Processing:** Pandas, NumPy
+- **Scientific Computing:** SciPy
+- **Machine Learning:** Scikit-learn
+- **Visualisation:** Matplotlib, Plotly
+- **Dashboard:** Streamlit
+- **Hardware Simulation:** ESP32, Wokwi
 
-**1. System Overview**
-- Dataset summary.
-- Tool-wear distribution.
-- Sensor correlation analysis.
-- Model performance indicators.
-
-**2. 3D Sensor Lab**
-- Interactive 3D sensor visualisation.
-- Case-wise filtering.
-- Rotatable and zoomable plots.
-- Interactive sensor feature selection.
-
-**3. Animated Wear Monitor**
-- Machining case selection.
-- Run-by-run animated progression.
-- Interactive 3D sensor trajectory.
-- Tool-wear progression visualisation.
-
-**4. Model Evaluation**
-- Actual versus predicted tool wear.
-- Prediction error analysis.
-- Case-wise error comparison.
-- Ridge model coefficient analysis.
-
-**5. Prediction Lab**
-- Upload engineered sensor-feature CSV files.
-- Generate tool-wear predictions.
-- View and download prediction results.
-
-**6. Dataset Explorer**
-- Filter machining cases.
-- Explore sensor records.
-- Compare tool-wear statistics.
-- Download filtered data.
-
-## 8. Technologies Used
-
-| Technology | Application |
-|---|---|
-| Python | Main programming language |
-| Pandas | Data manipulation |
-| NumPy | Numerical operations |
-| Matplotlib | Data visualisation |
-| Scikit-learn | Machine learning and evaluation |
-| SciPy | Scientific data processing |
-| Streamlit | Interactive dashboard |
-| Plotly | Interactive 2D and 3D visualisation |
-| Joblib | Model serialisation |
-
-## 9. Project Structure
+## Project Structure
 
 ```text
-CNC_Tool_Wear_Project/
+NASA-CNC-Tool-Wear-Prediction/
 │
 ├── NASA_Milling_Data/
-│   │
-│   ├── mill.mat
+│   ├── final_model/
+│   ├── plots/
 │   ├── Readme.pdf
+│   ├── nasa_milling_cleaned_features.csv
 │   ├── nasa_milling_features.csv
 │   ├── nasa_milling_labeled.csv
-│   ├── nasa_milling_cleaned_features.csv
 │   ├── nasa_milling_modeling.csv
-│   ├── tool_wear_correlations.csv
-│   │
-│   ├── plots/
-│   │
-│   └── final_model/
-│       ├── nasa_tool_wear_model.pkl
-│       ├── cross_validation_predictions.csv
-│       ├── evaluation_metrics.json
-│       └── model_coefficients.csv
+│   ├── regression_model_comparison.csv
+│   ├── ridge_predictions.csv
+│   └── tool_wear_correlations.csv
 │
-├── nasa_dashboard.py
+├── .gitignore
+├── CNC_Prototype.png
+├── README.md
+│
+├── all_case_correlation.py
+├── case13_sensor_analysis.py
+├── check_missing_data.py
+├── check_sensor_quality.py
+├── clean_nasa_data.py
+├── clean_raw_sensor_data.py
+├── compare_case_sensor_ranges.py
+├── current_only_model.py
+├── dashboard.py
 ├── data_analysis.py
-├── visualization.py
-├── model.py
 ├── evaluation.py
+├── extract_nasa_features.py
+├── feature_group_comparison.py
+├── finalize_model.py
+├── find_sensor_outliers.py
+├── inspect_abnormal_run.py
+├── inspect_case13.py
+├── inspect_nasa.py
+├── inspect_nasa_run.py
 ├── main.py
-│
-└── README.md
+├── model.py
+├── nasa_correlation_analysis.py
+├── nasa_dashboard.py
+├── nasa_visualization.py
+├── prepare_modeling_data.py
+├── regression_diagnostics.py
+├── train_regression_models.py
+├── validate_cleaned_data.py
+└── visualization.py
 ```
 
-*Additional data-processing and analysis scripts may also be present in the project directory.*
+## Installation and Setup
 
-## 10. Installation and Execution
-
-### Step 1: Clone the repository
+### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/jaisum147/NASA-CNC-Tool-Wear-Prediction.git
 ```
 
-### Step 2: Open the project directory
+### 2. Open the project folder
 
 ```bash
-cd CNC_Tool_Wear_Project
+cd NASA-CNC-Tool-Wear-Prediction
 ```
 
-### Step 3: Install dependencies
+### 3. Install the required packages
 
 ```bash
-python -m pip install pandas numpy scikit-learn scipy matplotlib plotly streamlit joblib
+pip install numpy pandas scipy matplotlib scikit-learn streamlit plotly joblib
 ```
 
-### Step 4: Launch the dashboard
+### 4. Run the dashboard
 
 ```bash
 streamlit run nasa_dashboard.py
 ```
 
-The dashboard will open in your browser, usually at:
+The dashboard should open in your browser.
 
-```text
-http://localhost:8501
-```
+## Limitations
 
-### Important
+- The model is developed using a relatively small labelled dataset.
+- Cross-validation performance may not represent performance on completely new machining conditions.
+- The hardware prototype currently uses simulated sensor inputs.
+- The prototype has not yet been validated on a physical CNC machine.
+- The dashboard explores historical dataset information rather than receiving live CNC machine data.
 
-The dashboard expects the modelling CSV and saved model files to be available in the `NASA_Milling_Data` directory structure described above.
+## Future Improvements
 
-For prediction, upload a CSV containing the same 30 engineered feature columns used during model training. The prediction module does not directly process raw `.mat` sensor recordings.
+- Connect real industrial sensors to the ESP32.
+- Develop a reliable hardware-to-model communication pipeline.
+- Test the prediction model using real machining measurements.
+- Improve model generalisation with additional labelled data.
+- Develop real-time tool-wear monitoring and alert functionality.
 
-## 11. Limitations and Future Improvements
+## Project Outcome
 
-The project is a research prototype and has several opportunities for further development:
+This project demonstrates an integrated approach to CNC tool-wear prediction by combining:
 
-- Validate performance on independent machining experiments.
-- Investigate the effect of operating conditions on sensor behaviour.
-- Explore additional machine-learning and ensemble models.
-- Improve generalisation across different machining cases.
-- Develop real-time sensor data acquisition and monitoring.
-- Integrate the prediction model with an actual CNC monitoring system.
+1. Industrial sensor-data analysis
+2. Statistical feature engineering
+3. Machine learning-based regression
+4. Interactive data visualisation
+5. An ESP32-based monitoring prototype simulation
 
-The current dashboard visualises historical experimental data; it is not connected to a live CNC machine.
+It explores the potential of predictive maintenance and data-driven decision-making in smart manufacturing.
 
-## 12. Project Outcome
+## Author
 
-This project demonstrates an end-to-end workflow combining manufacturing engineering, sensor-data analysis, machine learning, model evaluation, and interactive visualisation.
+**Jaisum Brahma**  
+B.Tech – Production Engineering  
+National Institute of Technology Tiruchirappalli (NIT Trichy)
 
-It explores how multi-sensor information can support data-driven CNC tool-condition monitoring and tool-wear estimation.
+GitHub: [jaisum147](https://github.com/jaisum147)
 
 ---
 
-**Developed as an engineering and machine-learning project.**
-
-**Author:** Jaisum Brahma  
-**Department:** Production Engineering  
-**Institution:** National Institute of Technology Tiruchirappalli  
-**Project Domain:** Smart Manufacturing | Predictive Maintenance | Machine Learning
-## Prototype Preview
-
-![CNC Tool Wear Monitoring Prototype](CNC_Prototype.png)
+*Developed as an academic and engineering project exploring Machine Learning, Predictive Maintenance, and Industry 4.0.*
